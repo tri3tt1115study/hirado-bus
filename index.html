@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1666d3">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>自宅→東戸塚駅前 バス時刻</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--text:#1a2433;--muted:#6b778c;--accent:#1666d3;--teal:#0f766e;--border:#dce3ee}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+h1{margin:8px 0 6px;font-size:1.35rem}.sub{color:var(--muted);font-size:.92rem;line-height:1.5}
+.timebox{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.badge{background:var(--card);border:1px solid var(--border);padding:10px 12px;border-radius:12px}
+.badge strong{display:block;font-size:1.05rem}
+button{appearance:none;border:none;background:var(--accent);color:#fff;padding:11px 14px;border-radius:12px;font-weight:700}
+.section-title{margin:20px 0 10px;font-size:1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;margin-bottom:14px}
+.list{display:grid;gap:10px}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border-radius:14px;background:#f8fbff;border:1px solid #e5eef9}
+.route{font-weight:800;color:var(--accent);margin-bottom:2px}
+.dest,.meta{color:var(--muted);font-size:.9rem}
+.when{text-align:right;white-space:nowrap}.when strong{display:block;font-size:1.15rem}
+.berth-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.berth-head h2{margin:0;font-size:1.06rem}.mini{font-size:.83rem;color:var(--muted)}
+.chip{display:inline-block;font-size:.82rem;background:#eef6ff;color:#144796;padding:6px 9px;border-radius:999px;margin:8px 6px 0 0}
+.leave{font-size:1.6rem;font-weight:800;color:var(--teal)}
+.footer{font-size:.84rem;color:var(--muted);line-height:1.6}
+.empty{color:var(--muted);padding:10px 0}
+</style></head><body><main>
+<header><h1>自宅→東戸塚駅前 バス時刻</h1>
+<div class="sub">平戸三丁目・境木中学校前・境木地蔵尊から東戸塚駅前行き。徒歩（子供ペース）を考えて、家を出る時刻と到着目安を表示します。</div>
+<div class="timebox"><div class="badge"><div>現在時刻</div><strong id="now">--:--</strong></div>
+<div class="badge"><div>表示条件</div><strong>今から4便</strong></div>
+<button id="refreshBtn">更新</button></div></header>
+
+<section><div class="section-title">家を出るまで</div>
+<div class="card"><div class="leave" id="leaveMain">--</div><div class="sub" id="leaveSub"></div>
+<div class="sub" id="weather" style="margin-top:8px">天気 取得中…</div></div></section>
+
+<section><div class="section-title">最短4便（4乗り場まとめて）</div>
+<div class="card"><div id="overall" class="list"></div></div></section>
+
+<section><div class="section-title">乗り場ごとの次便</div><div id="berths"></div></section>
+
+<section class="footer card"><strong>注意</strong><br>
+横浜市営バス公式時刻表（2026年8月17日改正）の固定データです。平日・土日祝ダイヤ対応（土曜と日曜/祝日は同一）。祝日・振替休日・国民の休日と年末年始（12/29〜1/3）は自動で土日祝ダイヤになります。
+徒歩は平戸三丁目5分／境木中学校前15分（214系統のりば10は18分）／境木地蔵尊20分。
+到着時刻は乗車時間の目安（14/11/9/8分）からの計算です。ダイヤ改正時はデータ更新が必要です。</section>
+</main>
+<script>
+const BUS_DATA = {"p1": {"name": "平戸三丁目", "berth": "のりば1", "walk": 5, "ride": 14, "wd": [["6:24", 210], ["6:48", 210], ["7:00", 210], ["7:17", 210], ["7:32", 210], ["7:49", 210], ["8:01", 210], ["8:12", 210], ["8:27", 210], ["8:52", 210], ["9:08", 210], ["9:24", 210], ["9:49", 210], ["10:15", 210], ["10:44", 210], ["11:09", 210], ["11:42", 210], ["12:09", 210], ["12:42", 210], ["13:09", 210], ["13:42", 210], ["14:09", 210], ["14:36", 210], ["15:10", 210], ["15:36", 210], ["16:22", 210], ["16:52", 210], ["17:12", 210], ["17:37", 210], ["18:00", 210], ["18:17", 210], ["18:30", 210], ["18:50", 210], ["19:01", 210], ["19:17", 210], ["19:34", 210], ["19:53", 210], ["20:10", 210], ["20:24", 210], ["20:51", 210], ["21:06", 210], ["21:40", 210], ["21:57", 210], ["22:07", 210], ["22:18", 210], ["22:29", 210]], "we": [["7:18", 210], ["7:42", 210], ["8:03", 210], ["8:40", 210], ["9:30", 210], ["10:10", 210], ["10:58", 210], ["11:43", 210], ["12:20", 210], ["13:19", 210], ["13:50", 210], ["14:15", 210], ["15:10", 210], ["16:10", 210], ["16:42", 210], ["17:12", 210], ["17:40", 210], ["18:10", 210], ["18:40", 210], ["19:17", 210], ["19:49", 210], ["20:16", 210], ["20:51", 210], ["21:05", 210], ["21:32", 210], ["21:56", 210], ["22:15", 210]]}, "p2": {"name": "平戸三丁目", "berth": "のりば2", "walk": 5, "ride": 11, "wd": [["6:08", 210], ["6:29", 210], ["6:53", 210], ["7:05", 210], ["7:22", 210], ["7:37", 210], ["7:54", 210], ["8:06", 210], ["8:17", 210], ["8:32", 210], ["8:57", 210], ["9:13", 210], ["9:29", 210], ["9:54", 210], ["10:20", 210], ["10:49", 210], ["11:14", 210], ["11:47", 210], ["12:14", 210], ["12:47", 210], ["13:14", 210], ["13:47", 210], ["14:14", 210], ["14:41", 210], ["15:15", 210], ["15:41", 210], ["16:27", 210], ["16:57", 210], ["17:17", 210], ["17:42", 210], ["18:05", 210], ["18:22", 210], ["18:35", 210], ["18:55", 210], ["19:06", 210], ["19:22", 210], ["19:39", 210], ["19:58", 210], ["20:15", 210], ["20:29", 210], ["20:56", 210], ["21:11", 210], ["21:45", 210], ["22:02", 210], ["22:12", 210], ["22:23", 210], ["22:34", 210]], "we": [["6:54", 210], ["7:23", 210], ["7:47", 210], ["8:08", 210], ["8:45", 210], ["9:35", 210], ["10:15", 210], ["11:03", 210], ["11:48", 210], ["12:25", 210], ["13:24", 210], ["13:55", 210], ["14:20", 210], ["15:15", 210], ["16:15", 210], ["16:47", 210], ["17:17", 210], ["17:45", 210], ["18:15", 210], ["18:45", 210], ["19:22", 210], ["19:54", 210], ["20:21", 210], ["20:56", 210], ["21:10", 210], ["21:37", 210], ["22:01", 210], ["22:20", 210]]}, "jhs": {"name": "境木中学校前", "berth": "", "walk": 15, "ride": 9, "wd": [["6:09", 210], ["6:30", 210], ["6:44", 214], ["6:55", 210], ["7:07", 210], ["7:10", 214], ["7:24", 210], ["7:24", 214], ["7:39", 210], ["7:44", 214], ["7:56", 210], ["8:08", 210], ["8:13", 214], ["8:19", 210], ["8:34", 210], ["8:47", 214], ["8:59", 210], ["9:15", 210], ["9:31", 210], ["9:46", 214], ["9:56", 210], ["10:22", 210], ["10:39", 214], ["10:51", 210], ["11:16", 210], ["11:36", 214], ["11:49", 210], ["12:16", 210], ["12:34", 214], ["12:49", 210], ["13:16", 210], ["13:36", 214], ["13:49", 210], ["14:16", 210], ["14:43", 210], ["14:59", 214], ["15:17", 210], ["15:43", 210], ["16:01", 214], ["16:29", 210], ["16:50", 214], ["16:59", 210], ["17:19", 210], ["17:32", 214], ["17:44", 210], ["18:07", 210], ["18:24", 210], ["18:37", 210], ["18:48", 214], ["18:57", 210], ["19:08", 210], ["19:24", 210], ["19:41", 210], ["19:47", 214], ["20:00", 210], ["20:16", 210], ["20:30", 210], ["20:43", 214], ["20:57", 210], ["21:12", 210], ["21:46", 210], ["21:51", 214], ["22:03", 210], ["22:13", 210], ["22:24", 210], ["22:35", 210], ["22:53", 214]], "we": [["6:55", 210], ["7:25", 210], ["7:49", 210], ["8:01", 214], ["8:10", 210], ["8:47", 210], ["8:53", 214], ["9:37", 210], ["9:55", 214], ["10:17", 210], ["10:55", 214], ["11:05", 210], ["11:50", 210], ["11:59", 214], ["12:27", 210], ["12:40", 214], ["13:26", 210], ["13:40", 214], ["13:57", 210], ["14:22", 210], ["14:35", 214], ["15:17", 210], ["15:30", 214], ["16:17", 210], ["16:25", 214], ["16:49", 210], ["17:19", 210], ["17:30", 214], ["17:47", 210], ["18:17", 210], ["18:35", 214], ["18:47", 210], ["19:24", 210], ["19:43", 214], ["19:56", 210], ["20:22", 210], ["20:44", 214], ["20:57", 210], ["21:11", 210], ["21:24", 214], ["21:38", 210], ["22:02", 210], ["22:21", 210]]}, "jizo": {"name": "境木地蔵尊", "berth": "のりば2", "walk": 20, "ride": 8, "wd": [["5:59", 210], ["6:05", 210], ["6:11", 210], ["6:19", 210], ["6:29", 210], ["6:32", 210], ["6:39", 210], ["6:46", 214], ["6:51", 210], ["6:56", 210], ["6:57", 210], ["7:04", 210], ["7:09", 210], ["7:12", 214], ["7:16", 210], ["7:20", 210], ["7:26", 210], ["7:26", 214], ["7:32", 210], ["7:36", 210], ["7:41", 210], ["7:44", 210], ["7:46", 214], ["7:49", 260], ["7:52", 210], ["7:58", 210], ["8:00", 210], ["8:05", 210], ["8:10", 210], ["8:15", 214], ["8:21", 210], ["8:24", 210], ["8:30", 210], ["8:36", 210], ["8:37", 260], ["8:40", 210], ["8:49", 214], ["8:50", 210], ["8:55", 210], ["9:01", 210], ["9:08", 210], ["9:17", 210], ["9:23", 210], ["9:26", 260], ["9:33", 210], ["9:39", 210], ["9:48", 214], ["9:58", 210], ["10:04", 210], ["10:15", 210], ["10:24", 210], ["10:33", 210], ["10:41", 214], ["10:53", 210], ["11:04", 210], ["11:11", 210], ["11:18", 210], ["11:28", 210], ["11:38", 214], ["11:51", 210], ["12:04", 210], ["12:18", 210], ["12:28", 210], ["12:36", 214], ["12:51", 210], ["13:04", 210], ["13:18", 210], ["13:28", 210], ["13:38", 214], ["13:51", 210], ["14:07", 210], ["14:18", 210], ["14:33", 210], ["14:45", 210], ["15:01", 214], ["15:19", 210], ["15:22", 210], ["15:37", 210], ["15:45", 210], ["16:03", 214], ["16:06", 210], ["16:31", 210], ["16:41", 210], ["16:52", 214], ["17:01", 210], ["17:05", 260], ["17:10", 210], ["17:21", 210], ["17:27", 210], ["17:34", 214], ["17:46", 210], ["17:51", 210], ["18:01", 210], ["18:09", 210], ["18:14", 210], ["18:19", 210], ["18:26", 210], ["18:31", 210], ["18:39", 210], ["18:50", 214], ["18:59", 210], ["19:03", 210], ["19:05", 260], ["19:10", 210], ["19:18", 210], ["19:26", 210], ["19:30", 210], ["19:37", 210], ["19:43", 210], ["19:49", 214], ["19:56", 210], ["20:02", 210], ["20:05", 260], ["20:18", 210], ["20:30", 210], ["20:32", 210], ["20:40", 210], ["20:45", 214], ["20:50", 210], ["20:59", 210], ["21:05", 210], ["21:14", 210], ["21:22", 210], ["21:35", 210], ["21:48", 210], ["21:53", 214], ["22:05", 210], ["22:15", 210], ["22:26", 210], ["22:37", 210], ["22:55", 214]], "we": [["6:06", 210], ["6:26", 210], ["6:46", 210], ["6:57", 210], ["7:07", 210], ["7:17", 210], ["7:27", 210], ["7:38", 210], ["7:51", 210], ["8:03", 214], ["8:12", 210], ["8:18", 260], ["8:24", 210], ["8:37", 210], ["8:49", 210], ["8:55", 214], ["9:04", 210], ["9:16", 210], ["9:28", 210], ["9:39", 210], ["9:43", 260], ["9:47", 210], ["9:57", 214], ["10:08", 210], ["10:19", 210], ["10:27", 210], ["10:30", 260], ["10:38", 210], ["10:46", 210], ["10:57", 214], ["11:07", 210], ["11:20", 210], ["11:30", 260], ["11:36", 210], ["11:52", 210], ["12:01", 214], ["12:11", 210], ["12:29", 210], ["12:30", 260], ["12:42", 214], ["12:56", 210], ["13:11", 210], ["13:28", 210], ["13:30", 260], ["13:42", 214], ["13:59", 210], ["14:11", 210], ["14:24", 210], ["14:30", 260], ["14:37", 214], ["14:56", 210], ["15:11", 210], ["15:19", 210], ["15:32", 214], ["15:43", 260], ["15:52", 210], ["16:06", 210], ["16:19", 210], ["16:27", 214], ["16:37", 210], ["16:41", 260], ["16:51", 210], ["17:01", 210], ["17:21", 210], ["17:32", 214], ["17:42", 260], ["17:49", 210], ["18:01", 210], ["18:12", 210], ["18:19", 210], ["18:32", 210], ["18:37", 214], ["18:49", 210], ["19:01", 210], ["19:13", 210], ["19:26", 210], ["19:45", 214], ["19:58", 210], ["20:09", 210], ["20:24", 210], ["20:37", 210], ["20:46", 214], ["20:59", 210], ["21:13", 210], ["21:26", 214], ["21:40", 210], ["22:04", 210], ["22:23", 210]]}};
+const ORDER=['p1','p2','jhs','jizo'];
+const CHIPS={p1:'210系統（平戸２丁目を経由）',p2:'210系統',jhs:'210系統・214系統',jizo:'210系統・214系統・260系統'};
+function toMin(t){const[h,m]=t.split(':').map(Number);return h*60+m}
+function fmt(m){return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')}
+function walkOf(key,route){let w=BUS_DATA[key].walk;if(key==='jhs'&&route===214)w+=3;return w}
+function berthLabel(key,route){const b=BUS_DATA[key];const berth=(key==='jhs'&&route===214)?'のりば10':b.berth;return b.name+(berth?' '+berth:'')}
+function picks(key,nowMin,weekend,limit){
+  return BUS_DATA[key][weekend?'we':'wd']
+    .map(([time,route])=>({key,time,route,dep:toMin(time)}))
+    .map(d=>({...d,leave:d.dep-walkOf(key,d.route),arr:d.dep+BUS_DATA[key].ride}))
+    .filter(d=>d.leave>=nowMin).slice(0,limit);
+}
+function waitText(d,nowMin){const w=d.dep-nowMin;return w<=0?'まもなく':'あと'+w+'分'}
+function renderItem(d,nowMin){
+  return `<div class="item"><div>
+    <div class="route">${d.route}系統</div>
+    <div class="dest">${d.route} 東戸塚駅前行き</div>
+    <div class="meta">${berthLabel(d.key,d.route)}・出${fmt(d.leave)}・着${fmt(d.arr)}</div>
+  </div><div class="when"><strong>${d.time}</strong><span>${waitText(d,nowMin)}</span></div></div>`;
+}
+
+// 日本の祝日（振替休日・国民の休日含む）と年末年始（12/29〜1/3）は土日祝ダイヤ
+function jpHolidaySet(y){
+  const set=new Set(); const add=(m,d)=>set.add(m+'-'+d);
+  [[1,1],[2,11],[2,23],[4,29],[5,3],[5,4],[5,5],[8,11],[11,3],[11,23]].forEach(([m,d])=>add(m,d));
+  const nthMon=(m,n)=>{const w=new Date(Date.UTC(y,m-1,1)).getUTCDay();return 1+((8-w)%7)+(n-1)*7};
+  add(1,nthMon(1,2)); add(7,nthMon(7,3)); add(9,nthMon(9,3)); add(10,nthMon(10,2));
+  add(3,Math.floor(20.8431+0.242194*(y-1980)-Math.floor((y-1980)/4)));
+  add(9,Math.floor(23.2488+0.242194*(y-1980)-Math.floor((y-1980)/4)));
+  const key=dt=>(dt.getUTCMonth()+1)+'-'+dt.getUTCDate();
+  [...set].forEach(k=>{const[m,d]=k.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));
+    if(dt.getUTCDay()===0){do{dt.setUTCDate(dt.getUTCDate()+1)}while(set.has(key(dt)));set.add(key(dt));}});
+  for(let m=1;m<=12;m++)for(let d=1;d<=31;d++){const dt=new Date(Date.UTC(y,m-1,d));
+    if(dt.getUTCMonth()!==m-1||set.has(key(dt))||dt.getUTCDay()===0)continue;
+    const prev=new Date(dt-864e5),next=new Date(+dt+864e5);
+    if(set.has(key(prev))&&set.has(key(next)))set.add(key(dt));}
+  return set;
+}
+function isHolidayDia(now){
+  const m=now.getMonth()+1,d=now.getDate();
+  if((m===12&&d>=29)||(m===1&&d<=3))return '年末年始ダイヤ';
+  if(now.getDay()===0||now.getDay()===6||jpHolidaySet(now.getFullYear()).has(m+'-'+d))return '土日祝ダイヤ';
+  return null;
+}
+function render(){
+  const now=new Date();
+  const nowMin=now.getHours()*60+now.getMinutes();
+  const dia=isHolidayDia(now); const weekend=!!dia;
+  document.getElementById('now').textContent=fmt(nowMin)+'（'+(dia||'平日ダイヤ')+'）';
+  const main=picks('p1',nowMin,weekend,1)[0];
+  const leaveEl=document.getElementById('leaveMain'),subEl=document.getElementById('leaveSub');
+  if(!main){leaveEl.textContent='本日終了';subEl.textContent='平戸三丁目 のりば1の残り便はありません';}
+  else{
+    const left=main.leave-nowMin;
+    leaveEl.textContent=left<=0?'今すぐ!':'あと'+left+'分';
+    subEl.textContent=`平戸三丁目 のりば1 ${main.time}発 210系統・出${fmt(main.leave)}・着${fmt(main.arr)}`;
+  }
+  const all=ORDER.flatMap(k=>picks(k,nowMin,weekend,1)).sort((a,b)=>a.arr-b.arr);
+  document.getElementById('overall').innerHTML=all.length?all.map(d=>renderItem(d,nowMin)).join(''):'<div class="empty">本日の残り便はありません。</div>';
+  document.getElementById('berths').innerHTML=ORDER.map(k=>{
+    const b=BUS_DATA[k],nexts=picks(k,nowMin,weekend,4);
+    const title=b.name+(b.berth?' '+b.berth:'');
+    return `<div class="card"><div class="berth-head"><h2>${title}</h2><div class="mini">次の4便</div></div>
+    <span class="chip">${CHIPS[k]}</span>
+    <div class="list" style="margin-top:10px">${nexts.length?nexts.map(d=>renderItem(d,nowMin)).join(''):'<div class="empty">本日の残り便はありません。</div>'}</div></div>`;
+  }).join('');
+}
+async function weather(){
+  try{
+    const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=35.43&longitude=139.57&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=1');
+    const j=await r.json();
+    const names={0:'晴れ',1:'晴れ時々曇り',2:'晴れ時々曇り',3:'曇り',45:'霧',48:'霧',51:'小雨',53:'雨',55:'雨',61:'雨',63:'雨',65:'大雨',71:'雪',73:'雪',75:'大雪',80:'にわか雨',81:'にわか雨',82:'大雨',95:'雷雨'};
+    document.getElementById('weather').textContent=
+      `天気 ${names[j.current.weather_code]||''} ${Math.round(j.current.temperature_2m)}℃ 最高${Math.round(j.daily.temperature_2m_max[0])}℃ 最低${Math.round(j.daily.temperature_2m_min[0])}℃ 降水${j.daily.precipitation_probability_max[0]}%`;
+  }catch(e){document.getElementById('weather').textContent='天気 取得できませんでした';}
+}
+document.getElementById('refreshBtn').addEventListener('click',()=>{render();weather();});
+render();weather();setInterval(render,30000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js');
+</script></body></html>
