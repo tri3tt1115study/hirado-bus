@@ -1,6 +1,6 @@
 {
   "name": "東戸塚バス時刻",
-  "short_name": "バス時刻",
+  "short_name": "東戸塚バス",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f5f7fb",
